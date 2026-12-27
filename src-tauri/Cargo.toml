@@ -1,0 +1,36 @@
+[package]
+name = "ika-launcher"
+version = "0.1.0"
+edition = "2021"
+description = "Ika Launcher (minimal, fast, ready-to-compile)"
+
+[lib]
+name = "ika_launcher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "ika-launcher"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "=2.7.6", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.7", features = ["protocol-asset"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "6"
+rfd = "0.15"
+open = "5"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.dev]
+debug = 0
+incremental = true
+
+[profile.release]
+opt-level = 1
+lto = false
+codegen-units = 16
+incremental = true
+debug = false

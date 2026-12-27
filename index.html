@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ika Launcher</title>
+  <link rel="icon" type="image/png" href="/app-icon-64.png" />
+  <link rel="preload" as="image" href="/mc-bg.jpg" />
+  <style>
+    html, body { background: #04070e; color: #f8fafc; margin: 0; height: 100%; overflow: hidden; }
+    .hidden { display: none !important; }
+    #app { opacity: 0; transition: opacity 180ms ease; }
+    body.app-ready #app { opacity: 1; }
+  </style>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <!-- Static Minecraft landscape backdrop with atmospheric dark scrim -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="mc-wallpaper"></div>
+    <div class="mc-scrim"></div>
+    <div class="ambient-aurora"></div>
+    <div class="ambient-mesh"></div>
+  </div>
+
+  <div id="app">
+    <!-- ================================================================== -->
+    <!-- PANTALLA DE LOGIN OBLIGATORIA ANTES DE VER EL LAUNCHER             -->
+    <!-- ================================================================== -->
+    <section id="auth-gate" class="auth-gate hidden">
+      <div class="gate-card">
+        <div class="hud-corners" aria-hidden="true"></div>
+        <div class="gate-beam" aria-hidden="true"></div>
+        <div class="gate-brand">
+          <div class="brand-ring brand-ring-lg">
+            <img src="/app-icon-64.png" alt="Ika" class="brand-icon-lg" />
+          </div>
+          <div>
+            <h1 class="gate-title">IKA LAUNCHER</h1>
+            <p class="brand-sub">JAVA EDITION LAUNCHER</p>
+          </div>
+        </div>
+
+        <p class="gate-subtitle">
+          Inicia sesión con tu cuenta de <strong>Microsoft</strong> para verificar tu licencia de
+          <strong>Minecraft: Java Edition</strong> y acceder de forma segura.
+        </p>
+
+        <button id="gate-btn-msa-browser" class="btn-microsoft btn-shine">
+          <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true">
+            <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+            <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+            <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+            <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+          </svg>
+          <span>Iniciar sesión con Microsoft</span>
+        </button>
+
+        <div id="gate-browser-waiting" class="waiting-row hidden">
+          <div class="waiting-left">
+            <span class="spinner"></span>
+            <span class="muted">Completa el inicio de sesión en tu navegador...</span>
+          </div>
+          <button type="button" id="gate-btn-cancel-browser" class="btn btn-sm">Cancelar</button>
+        </div>
+
+        <div class="gate-secondary-row">
+          <button type="button" id="gate-btn-device" class="btn btn-icon-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h8"/></svg>
+            <span>Código de dispositivo</span>
+          </button>
+          <button type="button" id="gate-btn-no-account" class="btn btn-icon-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+            <span>No tengo cuenta MS</span>
+          </button>
+        </div>
+
+        <div id="gate-device-box" class="device-code-box hidden">
+          <span class="micro-label">Código de verificación</span>
+          <div id="gate-device-code" class="device-code">---- ----</div>
+          <p id="gate-device-msg" class="muted">Esperando autorización en Microsoft...</p>
+          <div class="device-actions">
+            <button type="button" id="gate-btn-open-verify" class="btn btn-primary btn-shine">Copiar código y abrir microsoft.com/link</button>
+            <button type="button" id="gate-btn-cancel-device" class="btn">Cancelar</button>
+          </div>
+        </div>
+
+        <div id="gate-stepper" class="gate-stepper hidden">
+          <div class="step-item" data-step="oauth"><span class="step-dot"></span><span>OAuth 2.0</span></div>
+          <div class="step-item" data-step="xbox"><span class="step-dot"></span><span>Xbox Live</span></div>
+          <div class="step-item" data-step="xsts"><span class="step-dot"></span><span>XSTS</span></div>
+          <div class="step-item" data-step="minecraft"><span class="step-dot"></span><span>Minecraft</span></div>
+          <div class="step-item" data-step="entitlement"><span class="step-dot"></span><span>Licencia</span></div>
+        </div>
+
+        <div id="gate-error-card" class="gate-error-card hidden">
+          <div class="error-head">
+            <strong id="gate-error-title">Error</strong>
+            <span id="gate-error-code" class="badge error-code-badge"></span>
+          </div>
+          <p id="gate-error-msg" class="error-msg"></p>
+          <div class="error-actions">
+            <button type="button" id="gate-error-action" class="btn btn-primary btn-shine hidden"></button>
+            <button type="button" id="gate-error-action2" class="btn hidden"></button>
+            <button type="button" id="gate-error-dismiss" class="btn">Entendido</button>
+          </div>
+        </div>
+
+        <details id="gate-client-id-details" class="client-id-details">
+          <summary>
+            <span class="summary-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span class="micro-label">Azure Client ID (Microsoft Entra)</span>
+            </span>
+            <span id="gate-client-id-badge" class="badge">Sin configurar</span>
+          </summary>
+          <div class="client-id-inner">
+            <div class="input-with-btn">
+              <input id="gate-input-client-id" type="text" placeholder="00000000-0000-0000-0000-000000000000" />
+              <button type="button" id="gate-btn-save-client-id" class="btn">Guardar</button>
+            </div>
+            <p class="muted" style="font-size:11px;margin-top:7px;">
+              Usa tu propio GUID aprobado en
+              <button type="button" class="link-btn" data-open-url="https://aka.ms/mce-reviewappid">aka.ms/mce-reviewappid</button>.
+              Tokens cifrados localmente con <strong>Windows DPAPI</strong>.
+            </p>
+          </div>
+        </details>
+
+        <div class="gate-links">
+          <button type="button" class="link-btn" id="btn-open-privacy">Política de Privacidad</button>
+          <span class="muted">·</span>
+          <button type="button" class="link-btn" id="btn-open-terms">Términos de Servicio</button>
+        </div>
+
+        <p class="gate-disclaimer">
+          NO ES UN PRODUCTO OFICIAL DE MINECRAFT. NO ESTÁ APROBADO NI ASOCIADO CON MOJANG O MICROSOFT.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- LAUNCHER SHELL: CLEAN TOP BAR + CENTERED PLAY STAGE + BOTTOM DOCK  -->
+    <!-- ================================================================== -->
+    <div id="app-shell" class="app-shell hidden">
+      <header class="topbar">
+        <div class="topbar-brand" title="Ika Launcher">
+          <div class="brand-ring">
+            <img src="/app-icon-64.png" alt="Ika" class="brand-icon" />
+          </div>
+          <div class="topbar-brand-text">
+            <span class="topbar-title">IKA LAUNCHER</span>
+            <span class="topbar-sub">JAVA EDITION</span>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" id="nav-tabs" aria-label="Navegación principal">
+          <button type="button" class="nav-tab active" data-view="instances">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span>Jugar</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="mods">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            <span>Mods</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="console">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span>Consola</span>
+          </button>
+        </nav>
+
+        <div class="topbar-right">
+          <button type="button" id="btn-open-create" class="btn btn-primary btn-shine btn-icon-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Nueva instancia</span>
+          </button>
+          <button type="button" id="btn-account" class="account-pill" title="Cuenta">
+            <span class="account-avatar">
+              <span id="account-initials">MS</span>
+              <span id="account-dot" class="account-dot is-ok"></span>
+            </span>
+            <span id="account-label" class="account-label">Cuenta</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="stage">
+        <main class="main">
+          <!-- INSTANCIAS: CENTERED PLAY STAGE + BOTTOM SELECTOR DOCK -->
+          <section id="view-instances" class="view active">
+            <div class="play-stage-wrap">
+              <div id="instance-hero" class="play-stage hero-vanilla">
+                <div class="empty">Selecciona una instancia para empezar</div>
+              </div>
+            </div>
+
+            <div id="selector-dock" class="selector-dock">
+              <div class="dock-toolbar">
+                <div class="dock-title-group">
+                  <span class="dock-title">Tus Instancias</span>
+                  <span id="instances-count" class="pill-count"></span>
+                </div>
+
+                <div class="search-wrap">
+                  <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input id="input-search-instances" type="search" placeholder="Buscar instancia..." />
+                  <span class="kbd-hint">Ctrl+K</span>
+                </div>
+
+                <div class="pill-group" id="source-filter-pills">
+                  <button type="button" class="filter-pill active" data-source="all">Todas</button>
+                  <button type="button" class="filter-pill" data-source="IkaLauncher">Ika</button>
+                  <button type="button" class="filter-pill" data-source="PrismLauncher">Prism</button>
+                </div>
+
+                <select id="loader-filter-select" class="compact-select" aria-label="Filtrar por loader">
+                  <option value="all">Todos los loaders</option>
+                  <option value="Fabric">Fabric</option>
+                  <option value="Forge">Forge</option>
+                  <option value="NeoForge">NeoForge</option>
+                  <option value="Vanilla">Vanilla</option>
+                  <option value="Quilt">Quilt</option>
+                </select>
+
+                <div class="spacer"></div>
+
+                <button type="button" id="btn-refresh-instances" class="btn btn-icon-only" title="Refrescar instancias">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </button>
+                <button type="button" id="btn-toggle-dock" class="btn btn-sm">Expandir lista ↑</button>
+              </div>
+
+              <div id="instances-list" class="instances-list">
+                <div class="empty">Cargando instancias...</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- MODS -->
+          <section id="view-mods" class="view">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Gestor de Mods</h2>
+                <p id="mods-instance-label" class="muted">Sin instancia seleccionada</p>
+              </div>
+              <div class="spacer"></div>
+              <div class="search-wrap">
+                <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="input-search-mods" type="search" placeholder="Filtrar mods..." />
+              </div>
+              <span id="mods-count" class="pill-count"></span>
+              <button id="btn-open-mods-folder" class="btn btn-icon-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Carpeta</span>
+              </button>
+              <button id="btn-refresh-mods" class="btn btn-icon-only" title="Refrescar mods">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              </button>
+            </div>
+
+            <div id="mods-list" class="mods-list">
+              <div class="empty">Selecciona una instancia para ver sus mods.</div>
+            </div>
+          </section>
+
+          <!-- CONSOLA -->
+          <section id="view-console" class="view">
+            <div class="section-header">
+              <div class="console-head-left">
+                <span class="status-dot is-ok"></span>
+                <div>
+                  <h2 class="section-title">Consola en Vivo</h2>
+                  <p class="muted">Salida del proceso Java y reportes de crash</p>
+                </div>
+              </div>
+              <div class="spacer"></div>
+              <select id="select-log-file">
+                <option value="__live__">En vivo</option>
+              </select>
+              <label class="switch-label">
+                <input id="chk-autoscroll" type="checkbox" checked class="sr-only" />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>Autoscroll</span>
+              </label>
+              <button id="btn-copy-console" class="btn btn-icon-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copiar</span>
+              </button>
+              <button id="btn-clear-console" class="btn btn-icon-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                <span>Limpiar</span>
+              </button>
+            </div>
+
+            <pre id="console-output" class="console-output"></pre>
+          </section>
+        </main>
+
+        <footer class="legal-footer">
+          <span>NO ES UN PRODUCTO OFICIAL DE MINECRAFT. NO ESTÁ APROBADO NI ASOCIADO CON MOJANG O MICROSOFT.</span>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUENTA VERIFICADA -->
+  <div id="modal-account" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2>Cuenta Microsoft verificada</h2>
+        <button class="btn-icon" data-close-modal="modal-account">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="verified-banner">
+          <span class="status-dot is-ok"></span>
+          <div>
+            <div id="signed-in-username" class="verified-name"></div>
+            <div id="signed-in-uuid" class="muted mono"></div>
+          </div>
+          <span class="badge badge-running" style="margin-left:auto;">Licencia verificada</span>
+        </div>
+        <p class="muted" style="font-size:11.5px;">
+          Sesión cifrada localmente en Windows mediante DPAPI (<code>auth_session.dpapi</code>).
+        </p>
+        <div class="modal-footer">
+          <button type="button" id="btn-refresh-session" class="btn">Actualizar sesión</button>
+          <button type="button" id="btn-logout" class="btn btn-danger-outline">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DOCUMENTOS LEGALES -->
+  <div id="modal-legal" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="legal-modal-title">Documento legal</h2>
+        <button class="btn-icon" data-close-modal="modal-legal">✕</button>
+      </div>
+      <div id="legal-modal-body" class="modal-body legal-doc"></div>
+      <div class="modal-footer" style="padding:12px 18px;border-top:1px solid var(--border);">
+        <button type="button" class="btn btn-primary" data-close-modal="modal-legal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREAR INSTANCIA -->
+  <div id="modal-create" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2>Nueva instancia</h2>
+        <button class="btn-icon" data-close-modal="modal-create">✕</button>
+      </div>
+      <form id="form-create" class="modal-body">
+        <label class="field">
+          <span class="micro-label">Nombre de la instancia</span>
+          <input id="create-name" type="text" required placeholder="Ej: Survival 1.21" />
+        </label>
+
+        <div class="field">
+          <span class="micro-label">Loader</span>
+          <div class="loader-pills" id="create-loader-pills">
+            <button type="button" class="loader-pill active" data-loader="Vanilla"><span class="ld-dot ld-vanilla"></span>Vanilla</button>
+            <button type="button" class="loader-pill" data-loader="Fabric"><span class="ld-dot ld-fabric"></span>Fabric</button>
+            <button type="button" class="loader-pill" data-loader="Forge"><span class="ld-dot ld-forge"></span>Forge</button>
+            <button type="button" class="loader-pill" data-loader="NeoForge"><span class="ld-dot ld-neoforge"></span>NeoForge</button>
+            <button type="button" class="loader-pill" data-loader="Quilt"><span class="ld-dot ld-quilt"></span>Quilt</button>
+          </div>
+          <input type="hidden" id="create-loader" value="Vanilla" />
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="micro-label">Buscar versión MC</span>
+            <input id="create-mc-filter" type="search" placeholder="Ej: 1.21, 1.20.1..." />
+          </label>
+          <label class="switch-label" style="align-self:end;padding-bottom:7px;">
+            <input id="create-snapshots" type="checkbox" class="sr-only" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span>Incluir Snapshots</span>
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="micro-label">Versión de Minecraft</span>
+            <select id="create-mc" required></select>
+          </label>
+          <label class="field">
+            <span class="micro-label">Versión de Loader</span>
+            <select id="create-loader-ver" disabled>
+              <option value="">No aplica (Vanilla)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="field">
+          <div class="slider-head">
+            <span class="micro-label">Memoria RAM máxima</span>
+            <span id="create-ram-label" class="ram-readout">4 GB (4096 MB)</span>
+          </div>
+          <div class="slider-row">
+            <input id="create-ram-range" type="range" min="1024" max="16384" step="512" value="4096" class="range-slider" />
+            <input id="create-ram" type="number" min="512" max="65536" step="512" value="4096" class="ram-num" />
+          </div>
+        </div>
+
+        <div id="create-mc-status" class="muted"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modal-create">Cancelar</button>
+          <button type="submit" id="btn-submit-create" class="btn btn-primary btn-shine">Crear instancia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AJUSTES DE INSTANCIA -->
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2>Ajustes de instancia</h2>
+        <button class="btn-icon" data-close-modal="modal-settings">✕</button>
+      </div>
+      <form id="form-settings" class="modal-body">
+        <label class="field">
+          <span class="micro-label">Nombre</span>
+          <input id="settings-name" type="text" required />
+        </label>
+        <div class="field">
+          <div class="slider-head">
+            <span class="micro-label">Memoria RAM máxima</span>
+            <span id="settings-ram-label" class="ram-readout">4 GB (4096 MB)</span>
+          </div>
+          <div class="slider-row">
+            <input id="settings-ram-range" type="range" min="1024" max="16384" step="256" value="4096" class="range-slider" />
+            <input id="settings-ram" type="number" min="512" max="65536" step="256" class="ram-num" />
+          </div>
+        </div>
+        <label class="field">
+          <span class="micro-label">Java</span>
+          <div class="input-with-btn">
+            <select id="settings-java">
+              <option value="">Automático</option>
+            </select>
+            <button type="button" id="btn-browse-java" class="btn">Examinar...</button>
+          </div>
+        </label>
+        <label class="field">
+          <span class="micro-label">Argumentos JVM</span>
+          <textarea id="settings-jvm" rows="3" placeholder="-XX:+UseG1GC ..."></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modal-settings">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-shine">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
