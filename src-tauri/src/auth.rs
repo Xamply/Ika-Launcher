@@ -944,7 +944,7 @@ pub async fn msa_login_browser(
         let verifier = base64url_encode(&win_crypto::random_bytes(48));
         let challenge = base64url_encode(&sha256(verifier.as_bytes()));
         let csrf_state = base64url_encode(&win_crypto::random_bytes(24));
-        let redirect_uri = format!("http://localhost:{port}/callback");
+        let redirect_uri = format!("http://localhost:{port}");
 
         let auth_url = format!(
             "{MSA_AUTHORIZE_URL}?client_id={}&response_type=code&redirect_uri={}&response_mode=query&scope={}&code_challenge={}&code_challenge_method=S256&state={}&prompt=select_account",
@@ -980,7 +980,8 @@ pub async fn msa_login_browser(
                     if let Ok(n) = stream.read(&mut buf) {
                         let req = String::from_utf8_lossy(&buf[..n]);
                         let first = req.lines().next().unwrap_or("").to_string();
-                        if first.contains("/callback") {
+                        let target = first.split_whitespace().nth(1).unwrap_or("");
+                        if target.starts_with("/?") || target.starts_with("/callback") || target == "/" {
                             req_line = first;
                             let html = "<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Ika Launcher</title><style>body{background:#080b12;color:#eef2ff;font-family:'Segoe UI',sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}main{background:#0f1522;border:1px solid rgba(56,189,248,.35);border-radius:14px;padding:32px;max-width:420px;text-align:center}h1{font-size:20px;margin:0 0 8px}p{color:#8b9ab5;font-size:14px;margin:0}</style></head><body><main><h1>Respuesta recibida</h1><p>Puedes cerrar esta pestaña y volver a Ika Launcher.</p></main></body></html>";
                             let resp = format!(
@@ -991,6 +992,8 @@ pub async fn msa_login_browser(
                             let _ = stream.write_all(resp.as_bytes());
                             got_callback = true;
                             break;
+                        } else {
+                            let _ = stream.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
                         }
                     }
                 }

@@ -10,7 +10,7 @@ A minimal, fast, open-source desktop launcher for **Minecraft: Java Edition** bu
 
 - **Mandatory Pre-Launcher Microsoft Login Gate:** Users must authenticate with Microsoft and pass ownership verification before accessing the launcher or starting the game.
 - **Official OAuth 2.0 Flows:**
-  - **Authorization Code + PKCE (S256)** via RFC 8252 system-browser loopback (`http://localhost:<port>/callback`) — never collects passwords in an embedded webview.
+  - **Authorization Code + PKCE (S256)** via RFC 8252 system-browser loopback (`http://localhost:<port>`) — never collects passwords in an embedded webview.
   - **Device Code Flow** as an alternative sign-in method (`microsoft.com/link`).
 - **Strict Ownership Verification (Owner Gate):** Verifies `entitlements/mcstore` (`product_minecraft` / `game_minecraft`) and retrieves `/minecraft/profile` before granting access. Zero offline/piracy bypasses.
 - **Windows DPAPI Token Encryption:** Tokens are stored exclusively on the user's machine in `%APPDATA%\IkaLauncher\auth_session.dpapi`, encrypted with Windows `CryptProtectData`.
