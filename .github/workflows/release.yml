@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build and publish Tauri release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Ika Launcher v__VERSION__"
+          releaseDraft: false
+          prerelease: false
+          releaseBody: |
+            ## Ika Launcher v__VERSION__
+
+            Instalador para **Windows (x64)** de Ika Launcher — un launcher sencillo, ligero y moderno para **Minecraft: Java Edition** construido con Tauri v2 (Rust) y Vite.
+
+            ### Incluye
+            - Interfaz limpia con botón **JUGAR** centrado, búsqueda rápida (`Ctrl+K`) y dock expandible de instancias.
+            - Soporte para **Vanilla**, **Fabric**, **Quilt**, **Forge** y **NeoForge**, y detección automática de instancias de PrismLauncher.
+            - Gestor de mods integrado (`.jar` ↔ `.jar.disabled`) y consola en vivo.
+            - Autenticación oficial de Microsoft **OAuth 2.0 PKCE (S256)** + **Device Code Flow**, verificación estricta de licencia y cifrado local con **Windows DPAPI**.
+
+            > *Nota:* El acceso con cuentas Microsoft requiere que el `Client ID` de la aplicación esté aprobado por Mojang. Si aún está pendiente de revisión, el launcher mostrará el mensaje informativo `HTTP 403`.
+            >
+            > **Disclaimer:** NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
