@@ -46,7 +46,7 @@ Sube la carpeta `ika-launcher` a un repositorio público de GitHub (o GitLab). Y
 
 - **Request Type:** New AppID
 - **Application Name:** `Ika Launcher`
-- **Application (Client) ID:** *(pega tu GUID de Microsoft Entra)*
+- **Application (Client) ID:** `9ffa1080-01fa-4f4b-8369-a96312560be6`
 - **Project URL / Repository:** `https://github.com/Xamply/Ika-Launcher`
 - **Privacy Policy URL:** `https://github.com/Xamply/Ika-Launcher/blob/main/PRIVACY.md`
 - **Terms of Service URL:** `https://github.com/Xamply/Ika-Launcher/blob/main/TERMS.md`

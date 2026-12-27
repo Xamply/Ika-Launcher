@@ -11,6 +11,7 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::AppState;
 
+const DEFAULT_MSA_CLIENT_ID: &str = "9ffa1080-01fa-4f4b-8369-a96312560be6";
 const MSA_SCOPE: &str = "XboxLive.signin offline_access";
 const MSA_AUTHORIZE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
 const MSA_DEVICE_CODE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode";
@@ -395,6 +396,7 @@ fn embedded_client_id() -> Option<&'static str> {
     option_env!("IKA_MSA_CLIENT_ID")
         .map(|s| s.trim())
         .filter(|s| is_valid_guid(s))
+        .or(Some(DEFAULT_MSA_CLIENT_ID))
 }
 
 pub fn resolve_client_id() -> Option<String> {
